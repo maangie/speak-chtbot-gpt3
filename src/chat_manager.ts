@@ -30,14 +30,32 @@ class ChatManager {
 
   /**
    * メッセージを初期化し、ユーザーのメッセージとアシスタントの回答を追加します。
-   * @param api_key GPT-3 APIのキー
+   * API の呼び出しに失敗したときは、それまでのメッセージを変えずに例外を投げます。
+   * @param api_key OpenAI APIのキー
    * @returns Promise<void>
    */
   async initializeMessages(api_key: string): Promise<void> {
-    this.clearMessages();
+    const greeting = "こんにちは。";
+    const answer = await getResponse([{ role: "user", content: greeting }], api_key);
 
-    this.appendUserMessage("こんにちは。");
-    this.appendAssistantAnswer(await getResponse(this.getMessages(), api_key));
+    this.clearMessages();
+    this.appendUserMessage(greeting);
+    this.appendAssistantAnswer(answer);
+  }
+
+  /**
+   * ユーザーのメッセージを送り、そのメッセージとアシスタントの回答を履歴に追加します。
+   * API の呼び出しに失敗したときは、履歴を変えずに例外を投げます。
+   * @param message ユーザーのメッセージ
+   * @param api_key OpenAI APIのキー
+   * @returns Promise<string> アシスタントの回答
+   */
+  async talk(message: string, api_key: string): Promise<string> {
+    const answer = await getResponse([...this.getMessages(), { role: "user", content: message }], api_key);
+
+    this.appendUserMessage(message);
+    this.appendAssistantAnswer(answer);
+    return answer;
   }
 
   /**
