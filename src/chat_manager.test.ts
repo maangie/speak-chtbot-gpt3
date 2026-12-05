@@ -70,6 +70,42 @@ describe("ChatManager", () => {
     }]);
   });
 
+  it("initializeMessages が失敗したときは履歴を変えない", async () => {
+    getResponseMock.mockRejectedValue(new Error("network"));
+    const chatManager = new ChatManager();
+
+    await expect(chatManager.initializeMessages("sk-test")).rejects.toThrow("network");
+    expect(chatManager.hasMessages()).toBe(false);
+  });
+
+  it("talk は履歴に新しいメッセージを足して送り、成功したら両方を履歴に追加する", async () => {
+    getResponseMock.mockResolvedValue("元気です");
+    const chatManager = new ChatManager();
+    chatManager.appendUserMessage("こんにちは。");
+    chatManager.appendAssistantAnswer("はじめまして");
+
+    await expect(chatManager.talk("元気？", "sk-test")).resolves.toBe("元気です");
+
+    expect(getResponseMock).toHaveBeenCalledWith([{
+      role: "user", content: "こんにちは。",
+    }, {
+      role: "assistant", content: "はじめまして",
+    }, {
+      role: "user", content: "元気？",
+    }], "sk-test");
+    expect(chatManager.getConversation()).toEqual(["元気です", "元気？", "はじめまして"]);
+  });
+
+  it("talk が失敗したときは履歴を変えない", async () => {
+    getResponseMock.mockRejectedValue(new Error("network"));
+    const chatManager = new ChatManager();
+    chatManager.appendUserMessage("こんにちは。");
+    chatManager.appendAssistantAnswer("はじめまして");
+
+    await expect(chatManager.talk("元気？", "sk-test")).rejects.toThrow("network");
+    expect(chatManager.getMessages()).toHaveLength(2);
+  });
+
   it("会話が 4000 文字以上になると古いメッセージを消す", () => {
     const chatManager = new ChatManager();
     for (let i = 0; i < 10; i++) chatManager.appendUserMessage(`${i}`.repeat(1000));

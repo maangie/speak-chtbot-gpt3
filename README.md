@@ -20,9 +20,19 @@ npm run dev
 
 ## TEST
 ```shell
-npm test            # 1 回実行
-npm run test:watch  # 変更を監視して実行
+npm test            # 単体テスト (Vitest) を 1 回実行
+npm run test:watch  # 単体テストを、変更を監視して実行
+npm run test:e2e    # E2E テスト (Playwright)。ビルドした dist/ をブラウザで操作する
+npm run typecheck   # 型チェック
 ```
+
+E2E テストを初めて動かす前に、テスト用のブラウザを入れる。
+
+```shell
+npx playwright install chromium
+```
+
+E2E テストでは OpenAI API への通信と音声の読み上げを差し替えるので、API キーは要らない。
 
 ## BUILD
 ```shell
