@@ -1,0 +1,62 @@
+# 型チェック、単体テスト、ビルド、E2E テストを実行する
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# 同じブランチで新しい実行が始まったら、古い実行を止める
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: 依存パッケージを入れる
+        run: npm ci
+
+      - name: 型チェック
+        run: npm run typecheck
+
+      - name: 単体テスト (Vitest)
+        run: npm test
+
+      - name: ビルド
+        run: npm run build
+
+      # GitHub Pages は main にコミットした dist/ を配信するため、ビルドし忘れを検出する
+      - name: dist/ がソースと一致しているか確かめる
+        run: |
+          if [ -n "$(git status --porcelain dist)" ]; then
+            git status --short dist
+            echo "::error::dist/ が最新のビルドと一致しません。npm run build を実行して dist/ をコミットしてください。"
+            exit 1
+          fi
+
+      - name: E2E テスト用のブラウザを入れる
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E テスト (Playwright)
+        run: npm run test:e2e
+
+      - name: E2E テストの結果を保存する
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
