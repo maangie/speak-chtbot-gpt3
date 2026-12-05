@@ -1,15 +1,37 @@
-import { Configuration, OpenAIApi, ChatCompletionRequestMessage, ChatCompletionRequestMessageRoleEnum } from "openai";
+/** OpenAI Chat Completions API のエンドポイント */
+const API_URL = "https://api.openai.com/v1/chat/completions";
 
-let configuration: Configuration | null = null;
-let openai: OpenAIApi | null = null;
+/** 使用するモデル (gpt-3.5-turbo は 2026-10-23 に提供終了) */
+const MODEL = "gpt-5.6-terra";
+
+/** チャットメッセージの送り手 */
+export type ChatRole = "system" | "user" | "assistant";
+
+/** Chat Completions API に送るメッセージ */
+export type ChatMessage = { role: ChatRole; content: string };
+
+/** Chat Completions API の応答のうち、このアプリで使う部分 */
+type ChatCompletionResponse = {
+  choices: { message: { content: string | null } }[];
+};
 
 /**
- * getResponseは、GPT-3.5-turboモデルを使用してOpenAI APIからチャット応答を取得する非同期関数です。
- * @function
+ * API のエラー応答から表示用のメッセージを作る。
+ * @param {Response} response - fetch の応答
+ * @returns {Promise<string>} エラーメッセージ
+ */
+const errorMessageOf = async (response: Response): Promise<string> => {
+  const body = await response.json().catch(() => null);
+  return body?.error?.message ?? `${response.status} ${response.statusText}`;
+};
+
+/**
+ * OpenAI の Chat Completions API からチャットの応答を取得する。
  * @async
- * @param {ChatCompletionRequestMessage[]} messages - チャットダイアログのメッセージの配列。
- * @param {string} apiKey - OpenAI APIの認証キーです。
- * @returns {Promise<string>} APIからの応答。
+ * @param {ChatMessage[]} messages - チャットダイアログのメッセージの配列
+ * @param {string} apiKey - OpenAI API の認証キー
+ * @returns {Promise<string>} API からの応答の本文
+ * @throws {Error} API がエラーを返したとき
  * @example
  * const messages = [
  *   { role: "user", content: "Who won the world series in 2020?" },
@@ -19,25 +41,27 @@ let openai: OpenAIApi | null = null;
  * const apiKey = "your_openai_api_key";
  * console.log(await getResponse(messages, apiKey));
  */
-const getResponse = async (messages: ChatCompletionRequestMessage[], apiKey: string): Promise<string> => {
-    if (!configuration) configuration = new Configuration({ apiKey });
-    if (!openai) openai = new OpenAIApi(configuration);
+const getResponse = async (messages: ChatMessage[], apiKey: string): Promise<string> => {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({ model: MODEL, messages }),
+  });
+  if (!response.ok) throw new Error(`OpenAI API error: ${await errorMessageOf(response)}`);
 
-    const chatCompletionResponse = await openai.createChatCompletion({
-      model: "gpt-3.5-turbo",
-      messages: messages,
-    })
-
-    return <string>chatCompletionResponse.data.choices[0].message?.content;
-  }
+  const data: ChatCompletionResponse = await response.json();
+  return data.choices[0].message.content ?? "";
+};
 
 if (require.main === module) {
   (async () => {
-    const messages = [
-      { role: ChatCompletionRequestMessageRoleEnum.User, content: "Who won the world series in 2020?" },
-      { role: ChatCompletionRequestMessageRoleEnum.Assistant, content: "The Los Angeles Dodgers won the World Series in 2020." },
-      { role: ChatCompletionRequestMessageRoleEnum.User, content: "Who was the MVP?" }
-    ];
+    const messages: ChatMessage[] = [{
+      role: "user", content: "Who won the world series in 2020?",
+    }, {
+      role: "assistant", content: "The Los Angeles Dodgers won the World Series in 2020.",
+    }, {
+      role: "user", content: "Who was the MVP?",
+    }];
     const apiKey = "your_api_key";
     console.log(await getResponse(messages, apiKey));
   })();

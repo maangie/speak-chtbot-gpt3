@@ -1,9 +1,8 @@
-import { ChatCompletionRequestMessageRoleEnum, ChatCompletionRequestMessage } from "openai";
-import getResponse from "./get_response";
+import getResponse, { ChatMessage } from "./get_response";
 
 /**
  * チャットの管理を行うクラス。
- * GPT-3 の API で使用するメッセージの追加、削除、取得などを行います。
+ * OpenAI の Chat Completions API で使用するメッセージの追加、削除、取得などを行います。
  *
  * @example
  *   (async () => {
@@ -13,7 +12,7 @@ import getResponse from "./get_response";
  *   })();
  */
 class ChatManager {
-  messages: { role: ChatCompletionRequestMessageRoleEnum; content: string }[] = [];
+  messages: ChatMessage[] = [];
 
   /**
    * ChatManager クラスのインスタンスを生成し、メッセージを初期化します。
@@ -63,7 +62,7 @@ class ChatManager {
    * @param answer アシスタントの回答
    */
   appendAssistantAnswer(answer: string): void {
-    this.messages.push({ role: ChatCompletionRequestMessageRoleEnum.Assistant, content: answer });
+    this.messages.push({ role: "assistant", content: answer });
     this.manageMessages();
   }
 
@@ -72,7 +71,7 @@ class ChatManager {
    * @param message ユーザーのメッセージ
    */
   appendUserMessage(message: string): void {
-    this.messages.push({ role: ChatCompletionRequestMessageRoleEnum.User, content: message });
+    this.messages.push({ role: "user", content: message });
     this.manageMessages();
   }
 
@@ -89,9 +88,9 @@ class ChatManager {
 
   /**
    * メッセージを取得します。
-   * @returns ChatCompletionRequestMessage[] メッセージの配列
+   * @returns ChatMessage[] メッセージの配列
    */
-  getMessages(): ChatCompletionRequestMessage[] {
+  getMessages(): ChatMessage[] {
     return this.messages.map((message) => ({
       role: message.role,
       content: message.content,
