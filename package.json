@@ -1,9 +1,18 @@
 {
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p ."
+  },
   "devDependencies": {
     "@types/js-cookie": "^3.0.3",
-    "terser-webpack-plugin": "^5.6.1",
-    "ts-loader": "^9.4.2",
-    "webpack-cli": "^7.3.1"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "js-cookie": "^3.0.1"

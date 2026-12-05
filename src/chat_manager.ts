@@ -1,4 +1,4 @@
-import getResponse, { ChatMessage } from "./get_response";
+import getResponse, { type ChatMessage } from "./get_response";
 
 /**
  * チャットの管理を行うクラス。
@@ -107,11 +107,3 @@ class ChatManager {
 }
 
 export default ChatManager;
-
-if (require.main === module) {
-  (async () => {
-    const chatManager = new ChatManager();
-    await chatManager.initializeMessages("your_api_key");
-    console.log(chatManager.getMessages());
-  })();
-}
